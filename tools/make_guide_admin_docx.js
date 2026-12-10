@@ -36,11 +36,11 @@ const G_SUB = "이 안내문은 보호자께 반려동물의 질환을 설명해
 const G_FOOT1 = "이 안내문은 일반적인 내용을 담은 것으로, 실제 경과와 치료 방법은 반려동물의 상태에 따라 달라질 수 있습니다.";
 const G_FOOT2 = "궁금한 점이 있으시면 언제든 담당 수의사에게 문의해 주십시오.";
 
-function twoBox(a, b, h) {
+function twoBox(a, b, h, label) {
   const half = Math.floor(TOTAL / 2) - 40;
   const lw = mm(24);
   return table([lw, half - lw, 80, lw, TOTAL - half - lw - 80], [[
-    cell("진 단 명", { w: lw, label: true, size: 16 }),
+    cell(label || "진 단 명", { w: lw, label: true, size: 16 }),
     cell(a, { w: half - lw, size: 16 }),
     plainCell([para("", { size: 2 })], { w: 80 }),
     cell("영문 · 이명", { w: lw, label: true, size: 15 }),
@@ -52,18 +52,21 @@ function guideDoc(e, o) {
   const { memo, g, lineH, infoH, tail } = o;
   const bh = (label, items) => secH(label, items.length * lineH);
   const title = e.name + " 안내문";
+  // 치료 안내문은 heads 로 제목 칸 문구를 바꾼다 (make_disease_guides.py 와 같게)
+  const H = Object.assign({ label: "진 단 명", what: "어떤 질환인가요", sign: "이런 증상이\n나타납니다",
+    tx: "어떻게 진단하고\n치료하나요", date: "진단일", sub: G_SUB }, e.heads || {});
   return [].concat(
-    titleBlock(title, G_SUB, title.length < 16 ? 40 : 32),
+    titleBlock(title, H.sub, title.length < 16 ? 40 : 32),
     [
       infoTable([
         ["보호자", [["성명", "", "연락처", ""]]],
-        ["반려동물", [["이름", "", "종 / 품종", ""], ["연령 / 체중", "", "진단일", ""]]],
+        ["반려동물", [["이름", "", "종 / 품종", ""], ["연령 / 체중", "", H.date, ""]]],
         ["수의사", [["동물병원명", "", "담당 수의사", ""]]],
       ], IN_W, infoH),
-      gap(g), twoBox(e.name, e.eng, mm(9)), gap(g),
-      sec("어떤 질환인가요", bulletLines(e.what, { size: 16, lineH }), { height: bh("어떤 질환인가요", e.what) }), gap(g),
-      sec("이런 증상이\n나타납니다", bulletLines(e.sign, { size: 16, lineH }), { height: bh("이런 증상이\n나타납니다", e.sign) }), gap(g),
-      sec("어떻게 진단하고\n치료하나요", bulletLines(e.tx, { size: 16, lineH }), { height: bh("어떻게 진단하고\n치료하나요", e.tx) }), gap(g),
+      gap(g), twoBox(e.name, e.eng, mm(9), H.label), gap(g),
+      sec(H.what, bulletLines(e.what, { size: 16, lineH }), { height: bh(H.what, e.what) }), gap(g),
+      sec(H.sign, bulletLines(e.sign, { size: 16, lineH }), { height: bh(H.sign, e.sign) }), gap(g),
+      sec(H.tx, bulletLines(e.tx, { size: 16, lineH }), { height: bh(H.tx, e.tx) }), gap(g),
       sec("집에서 이렇게\n관리해 주세요", bulletLines(e.home, { size: 16, lineH }), { height: bh("집에서 이렇게\n관리해 주세요", e.home) }), gap(g),
       sec("이럴 때는\n바로 연락 주세요", bulletLines(e.warn, { size: 16, lineH }), { height: bh("이럴 때는\n바로 연락 주세요", e.warn) }), gap(g),
       sec("담당 수의사\n메모", bulletLines(Array(memo).fill(" "), { size: 16, lineH }),

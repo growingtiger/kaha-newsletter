@@ -36,7 +36,7 @@ FOOT1 = "이 안내문은 일반적인 내용을 담은 것으로, 실제 경과
 FOOT2 = "궁금한 점이 있으시면 언제든 담당 수의사에게 문의해 주십시오."
 
 
-def name_box(name, eng, h=9 * mm):
+def name_box(name, eng, h=9 * mm, label="진 단 명"):
     half = (W - 4) / 2
     lw = 26 * mm
     def one(lbl, val):
@@ -51,7 +51,7 @@ def name_box(name, eng, h=9 * mm):
             ("TOPPADDING", (0, 0), (-1, -1), 0), ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
         ]))
         return t
-    outer = Table([[one("진 단 명", name), "", one("영문 · 이명", eng)]],
+    outer = Table([[one(label, name), "", one("영문 · 이명", eng)]],
                   colWidths=[half, 4, half])
     outer.setStyle(TableStyle([
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
@@ -62,27 +62,30 @@ def name_box(name, eng, h=9 * mm):
 
 
 def build_one(e, memo=3, gap=2.4 * mm, lead=12.4, info_h=7.6 * mm, tail=0):
+    # 치료 안내문(예: 혈자리 줄기세포 치료)은 heads 로 제목 칸 문구를 바꾼다. 없으면 질환 안내문 그대로
+    H = dict({"label": "진 단 명", "what": "어떤 질환인가요", "sign": "이런 증상이\n나타납니다",
+              "tx": "어떻게 진단하고\n치료하나요", "date": "진단일", "sub": SUB}, **e.get("heads", {}))
     set_form(e["name"] + " 안내문")
     title = e["name"] + " 안내문"
-    s = title_block(title, SUB, title_size=22 if len(title) < 18 else 18)
+    s = title_block(title, H["sub"], title_size=22 if len(title) < 18 else 18)
     s.append(info_table([
         ("보호자", [[P("성명"), "", P("연락처"), ""]]),
         ("반려동물", [[P("이름"), "", P("종 / 품종"), ""],
-                    [P("연령 / 체중"), "", P("진단일"), ""]]),
+                    [P("연령 / 체중"), "", P(H["date"]), ""]]),
         ("수의사", [[P("동물병원명"), "", P("담당 수의사"), ""]]),
     ], widths=IN_W, heights=[info_h] * 4))
     s.append(Spacer(1, gap))
-    s.append(name_box(e["name"], e.get("eng", "")))
+    s.append(name_box(e["name"], e.get("eng", ""), label=H["label"]))
     s.append(Spacer(1, gap))
 
     def block(label, items, size=8.6):
         return sec(label, bullets(items, size=size, leading=lead), pad_top=4)
 
-    s.append(block("어떤 질환인가요", e["what"]))
+    s.append(block(H["what"], e["what"]))
     s.append(Spacer(1, gap))
-    s.append(block("이런 증상이\n나타납니다", e["sign"]))
+    s.append(block(H["sign"], e["sign"]))
     s.append(Spacer(1, gap))
-    s.append(block("어떻게 진단하고\n치료하나요", e["tx"]))
+    s.append(block(H["tx"], e["tx"]))
     s.append(Spacer(1, gap))
     s.append(block("집에서 이렇게\n관리해 주세요", e["home"]))
     s.append(Spacer(1, gap))
