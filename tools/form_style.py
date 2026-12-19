@@ -41,6 +41,22 @@ OUT = os.path.join(BASE, "forms")
 LOGO = os.path.join(BASE, "assets", "kaha-logo-print.png")
 EMBLEM = os.path.join(BASE, "assets", "kaha-emblem.png")
 LOGO_W, LOGO_H = 1197, 238
+NOTE1 = "* 본 병원은 한국동물병원협회(KAHA) 회원병원입니다."
+NOTE2 = "● Korean Animal Hospital Association (KAHA)"
+AUTHOR = "사단법인 한국동물병원협회"
+
+# 회원병원 자체 판 — FORMS_BRAND 에 병원 설정 파일(brand.json)을 주면 로고·바닥글·작성자·
+# 저장 폴더만 바꿔 같은 양식을 만든다. 협회 배포본(forms/)은 이 값이 없을 때만 만든다.
+BRAND_FILE = os.environ.get("FORMS_BRAND")
+if BRAND_FILE:
+    import json as _json
+    _b = _json.load(open(BRAND_FILE, encoding="utf-8"))
+    _d = os.path.dirname(os.path.abspath(BRAND_FILE))
+    LOGO = os.path.join(_d, _b["logo"])
+    EMBLEM = os.path.join(_d, _b["emblem"])
+    LOGO_W, LOGO_H = _b["logo_w"], _b["logo_h"]
+    NOTE1, NOTE2, AUTHOR = _b["note1"], _b["note2"], _b["author"]
+    OUT = os.path.join(_d, _b["out"])   # 설정 파일 기준 상대 경로도 된다
 
 # ── 팔레트 (사무국 양식 기준) ─────────────────────────────────────
 NAVY = colors.HexColor("#1B3A5C")      # 테두리 · 제목
@@ -195,8 +211,7 @@ def page_frame(canvas, doc):
     lh = 8.6 * mm
     lw = lh * LOGO_W / LOGO_H
     gap = 4 * mm
-    note1 = "* 본 병원은 한국동물병원협회(KAHA) 회원병원입니다."
-    note2 = "● Korean Animal Hospital Association (KAHA)"
+    note1, note2 = NOTE1, NOTE2
     canvas.setFont("Nanum", 7.6)
     tw = max(canvas.stringWidth(note1, "Nanum", 7.6), canvas.stringWidth(note2, "Nanum", 7.6))
     x = (A4[0] - (lw + gap + tw)) / 2
@@ -490,5 +505,5 @@ def build(filename, title, story):
     os.makedirs(os.path.dirname(dest), exist_ok=True)
     d = SimpleDocTemplate(dest, pagesize=A4, topMargin=TOP, bottomMargin=BOTTOM,
                           leftMargin=MARGIN, rightMargin=MARGIN,
-                          title=title, author="사단법인 한국동물병원협회")
+                          title=title, author=AUTHOR)
     d.build(story, onFirstPage=page_frame, onLaterPages=page_frame)

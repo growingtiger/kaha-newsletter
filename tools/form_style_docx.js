@@ -14,11 +14,26 @@ const {
 } = require("docx");
 
 const BASE = path.dirname(__dirname);
-const OUT = path.join(BASE, "forms");
+let OUT = path.join(BASE, "forms");
 // 푸터에 122x24pt 로만 넣으므로 웹용 원본(66KB) 대신 인쇄용 축소본(10KB)을 쓴다
-const LOGO = fs.readFileSync(path.join(BASE, "assets", "kaha-logo-print.png"));
-const EMBLEM = fs.readFileSync(path.join(BASE, "assets", "kaha-emblem.png"));
-const WATERMARK = fs.readFileSync(path.join(BASE, "assets", "kaha-watermark.png"));
+let LOGO = fs.readFileSync(path.join(BASE, "assets", "kaha-logo-print.png"));
+let EMBLEM = fs.readFileSync(path.join(BASE, "assets", "kaha-emblem.png"));
+let WATERMARK = fs.readFileSync(path.join(BASE, "assets", "kaha-watermark.png"));
+let LOGO_RATIO = 1197 / 238;
+let NOTE1 = "* 본 병원은 한국동물병원협회(KAHA) 회원병원입니다.";
+let NOTE2 = "● Korean Animal Hospital Association (KAHA)";
+let AUTHOR = "사단법인 한국동물병원협회";
+// 회원병원 자체 판 — tools/form_style.py 의 FORMS_BRAND 와 같은 설정 파일을 읽는다.
+if (process.env.FORMS_BRAND) {
+  const bf = process.env.FORMS_BRAND, bd = path.dirname(path.resolve(bf));
+  const b = JSON.parse(fs.readFileSync(bf, "utf8"));
+  LOGO = fs.readFileSync(path.join(bd, b.logo));
+  EMBLEM = fs.readFileSync(path.join(bd, b.emblem));
+  WATERMARK = fs.readFileSync(path.join(bd, b.watermark));
+  LOGO_RATIO = b.logo_w / b.logo_h;
+  NOTE1 = b.note1; NOTE2 = b.note2; AUTHOR = b.author;
+  OUT = path.resolve(bd, b.out);
+}
 
 // ── 팔레트 (사무국 양식 기준) ─────────────────────────────────────
 const NAVY = "1B3A5C";
@@ -358,12 +373,12 @@ function markFooter() {
       children: [
         plainCell([para("", { size: 2 })], { w: 2600 }),
         plainCell([new Paragraph({
-          children: [new ImageRun({ type: "png", data: LOGO, transformation: { width: 122, height: 24 } })],
+          children: [new ImageRun({ type: "png", data: LOGO, transformation: { width: Math.round(24 * LOGO_RATIO), height: 24 } })],
           spacing: { before: 0, after: 0, line: 400, lineRule: LineRuleType.EXACT },
         })], { w: L, margins: { top: 0, bottom: 0, left: 0, right: 100 } }),
         plainCell([
-          para("* 본 병원은 한국동물병원협회(KAHA) 회원병원입니다.", { size: 14 }),
-          para("● Korean Animal Hospital Association (KAHA)", { size: 14 }),
+          para(NOTE1, { size: 14 }),
+          para(NOTE2, { size: 14 }),
         ], { w: TOTAL - 2600 - L, margins: { top: 0, bottom: 0, left: 0, right: 0 } }),
       ],
       height: { value: 430, rule: HeightRule.EXACT },
@@ -377,6 +392,7 @@ function buildDoc(name, children, filename) {
   assertOnePage(name, body);
   const navy = { style: BorderStyle.SINGLE, size: 18, color: NAVY, space: 27 };  // 종이 끝에서 약 9.5mm
   const doc = new Document({
+    ...(process.env.FORMS_BRAND ? { creator: AUTHOR, title: name } : {}),
     styles: { default: { document: { run: { font: FONT, size: 17, color: INK } } } },
     sections: [{
       properties: {
