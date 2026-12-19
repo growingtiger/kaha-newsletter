@@ -23,6 +23,7 @@ let LOGO_RATIO = 1197 / 238;
 let NOTE1 = "* 본 병원은 한국동물병원협회(KAHA) 회원병원입니다.";
 let NOTE2 = "● Korean Animal Hospital Association (KAHA)";
 let AUTHOR = "사단법인 한국동물병원협회";
+let HOSPITAL = "";   // 회원병원 판에서만 — 「동물병원명」·「사업장명」 칸을 미리 채운다
 // 회원병원 자체 판 — tools/form_style.py 의 FORMS_BRAND 와 같은 설정 파일을 읽는다.
 if (process.env.FORMS_BRAND) {
   const bf = process.env.FORMS_BRAND, bd = path.dirname(path.resolve(bf));
@@ -31,7 +32,7 @@ if (process.env.FORMS_BRAND) {
   EMBLEM = fs.readFileSync(path.join(bd, b.emblem));
   WATERMARK = fs.readFileSync(path.join(bd, b.watermark));
   LOGO_RATIO = b.logo_w / b.logo_h;
-  NOTE1 = b.note1; NOTE2 = b.note2; AUTHOR = b.author;
+  NOTE1 = b.note1; NOTE2 = b.note2; AUTHOR = b.author; HOSPITAL = b.hospital || "";
   OUT = path.resolve(bd, b.out);
 }
 
@@ -183,10 +184,24 @@ function titleBlock(title, legal, titleSize = 44) {
 }
 
 /** 인적사항 표 — groups = [[그룹명, [[셀…]…]]…], 행 안의 null 은 왼쪽과 가로 병합 */
+const PREFILL = ["동물병원명", "사업장명"];
+/** 회원병원 판이면 병원 이름 칸 바로 오른쪽 빈칸에 병원 이름을 넣는다 (tools/form_style.py 의 _prefill 과 짝) */
+function prefill(cells) {
+  if (!HOSPITAL) return cells;
+  const out = cells.slice();
+  const txt = (v) => (v && typeof v === "object" ? v.text : v);
+  for (let c = 0; c < out.length - 1; c++) {
+    if (typeof txt(out[c]) === "string" && out[c + 1] === ""
+        && PREFILL.includes(txt(out[c]).replace(/\s+/g, ""))) out[c + 1] = HOSPITAL;
+  }
+  return out;
+}
+
 function infoTable(groups, widths, rowH) {
   const rows = [];
   groups.forEach(([gname, grows]) => {
-    grows.forEach((cells, i) => {
+    grows.forEach((cells0, i) => {
+      const cells = prefill(cells0);
       const out = [];
       if (i === 0) {
         out.push(new TableCell({
@@ -240,7 +255,8 @@ function bulletLines(lines, { size = 16, marker = "· ", lineH, hanging } = {}) 
 
 /** 구획 안의 기입 칸 표 (테두리 있는 격자) */
 function fieldTable(rows, widths, heights) {
-  const body = rows.map((cells) => {
+  const body = rows.map((cells0) => {
+    const cells = prefill(cells0);
     const out = [];
     let c = 0;
     while (c < cells.length) {

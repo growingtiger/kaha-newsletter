@@ -44,6 +44,7 @@ LOGO_W, LOGO_H = 1197, 238
 NOTE1 = "* 본 병원은 한국동물병원협회(KAHA) 회원병원입니다."
 NOTE2 = "● Korean Animal Hospital Association (KAHA)"
 AUTHOR = "사단법인 한국동물병원협회"
+HOSPITAL = ""   # 회원병원 판에서만 — 「동물병원명」·「사업장명」 칸을 미리 채운다
 
 # 회원병원 자체 판 — FORMS_BRAND 에 병원 설정 파일(brand.json)을 주면 로고·바닥글·작성자·
 # 저장 폴더만 바꿔 같은 양식을 만든다. 협회 배포본(forms/)은 이 값이 없을 때만 만든다.
@@ -56,6 +57,7 @@ if BRAND_FILE:
     EMBLEM = os.path.join(_d, _b["emblem"])
     LOGO_W, LOGO_H = _b["logo_w"], _b["logo_h"]
     NOTE1, NOTE2, AUTHOR = _b["note1"], _b["note2"], _b["author"]
+    HOSPITAL = _b.get("hospital", "")
     OUT = os.path.join(_d, _b["out"])   # 설정 파일 기준 상대 경로도 된다
 
 # ── 팔레트 (사무국 양식 기준) ─────────────────────────────────────
@@ -238,6 +240,21 @@ def title_block(title, legal, title_size=25):
     return [head, Spacer(1, 2 * mm), P(legal, size=9), Spacer(1, 3.2 * mm)]
 
 
+_PREFILL = ("동물병원명", "사업장명")
+
+
+def _prefill(row):
+    """회원병원 판이면 병원 이름 칸 바로 오른쪽 빈칸에 병원 이름을 넣는다."""
+    if not HOSPITAL:
+        return row
+    for c in range(len(row) - 1):
+        cell = row[c]
+        if isinstance(cell, Paragraph) and row[c + 1] == "" \
+                and _plain(getattr(cell, "text", "") or "").replace(" ", "") in _PREFILL:
+            row[c + 1] = P(HOSPITAL)
+    return row
+
+
 def info_table(groups, widths, heights=None):
     """인적사항 표. groups = [(그룹명, [[셀, ...], ...]), ...]
 
@@ -248,7 +265,7 @@ def info_table(groups, widths, heights=None):
     for gname, grows in groups:
         start = r
         for i, cells in enumerate(grows):
-            row = [_label_cell(gname) if i == 0 else ""] + list(cells)
+            row = [_label_cell(gname) if i == 0 else ""] + _prefill(list(cells))
             # None 자리를 가로 병합으로 처리
             c = 1
             while c < len(row):
@@ -317,7 +334,7 @@ def fields(rows, widths, heights, valign_top=(), size=8.8):
     """구획 안에 넣는 기입 칸 표. 행 안의 None은 왼쪽 셀과 가로 병합된다."""
     body, styles = [], []
     for r, cells in enumerate(rows):
-        row = list(cells)
+        row = _prefill(list(cells))
         c = 0
         while c < len(row):
             if row[c] is None:
